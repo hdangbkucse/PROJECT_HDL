@@ -16,6 +16,11 @@ namespace
     int recent_anomalies = 0;
     int total_readings = 0;
     int readings = 10;
+
+    // const float temperature_mean = 31.450000f;
+    // const float temperature_std = 5.320000f;
+    // const float humidity_mean = 45.780000f;
+    // const float humidity_std = 8.210000f;
 } // namespace
 
 void SetAnomalyThreshold()
@@ -103,8 +108,12 @@ void tiny_ml_task(void *pvParameters)
 
             float temperature = data_receive.temperature;
             float humidity = data_receive.humidity;
-            input->data.f[0] = temperature;
-            input->data.f[1] = humidity;
+
+            float temperature_normalized = (temperature - temperature_mean)/temperature_std;
+            float humidity_normalized = (humidity - humidity_mean)/humidity_std;
+                                               
+            input->data.f[0] = temperature_normalized;
+            input->data.f[1] = humidity_normalized;
 
             // Run inference
             TfLiteStatus invoke_status = interpreter->Invoke();
@@ -144,19 +153,19 @@ void tiny_ml_task(void *pvParameters)
             ml_result.anomaly_detected = anomaly_detected;
             ml_result.anomaly_type = anomaly_type;
 
-            if(xSemaphoreTake(xSemaphoreMutex, portMAX_DELAY) == pdTRUE)
+            if (xSemaphoreTake(xSemaphoreMutex, portMAX_DELAY) == pdTRUE)
             {
-            Serial.print("[TinyML] T:");
-            Serial.print(ml_result.temperature);
-            Serial.print(" H:");
-            Serial.print(ml_result.humidity);
-            Serial.print(" | Result:");
-            Serial.print(ml_result.inference_result); 
-            Serial.print(" | Threshold:");
-            Serial.print(anomaly_threshold, 2);
-            Serial.print(" | Level:");
-            Serial.println(ml_result.anomaly_type);
-            xSemaphoreGive(xSemaphoreMutex);
+                Serial.print("[TinyML] T:");
+                Serial.print(ml_result.temperature);
+                Serial.print(" H:");
+                Serial.print(ml_result.humidity);
+                Serial.print(" | Result:");
+                Serial.print(ml_result.inference_result);
+                Serial.print(" | Threshold:");
+                Serial.print(anomaly_threshold, 2);
+                Serial.print(" | Level:");
+                Serial.println(ml_result.anomaly_type);
+                xSemaphoreGive(xSemaphoreMutex);
             }
         }
     }
